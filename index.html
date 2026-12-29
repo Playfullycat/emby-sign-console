@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emby Sign Console · 机器人签到控制台</title>
+  <style>
+    :root {
+      --color-bg: #020617;
+      --color-surface: #0e1223;
+      --color-surface-2: #151b30;
+      --color-muted: #1a2138;
+      --color-border: #2c3852;
+      --color-border-strong: #475569;
+      --color-fg: #f8fafc;
+      --color-fg-muted: #94a3b8;
+      --color-accent: #22c55e;
+      --color-accent-hover: #16a34a;
+      --color-on-accent: #052e16;
+      --color-info: #38bdf8;
+      --color-warn: #f59e0b;
+      --color-danger: #ef4444;
+      --color-danger-bg: rgba(239, 68, 68, 0.14);
+      --color-success-bg: rgba(34, 197, 94, 0.14);
+      --color-warn-bg: rgba(245, 158, 11, 0.15);
+      --color-info-bg: rgba(56, 189, 248, 0.14);
+      --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 12% 0%, #0f172a 0%, var(--color-bg) 52%);
+      color: var(--color-fg);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    a { color: var(--color-info); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-info);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #0ea5e9);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--color-fg-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+      color: var(--color-fg);
+      font-weight: 500;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--color-muted); border-color: var(--color-border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: var(--color-on-accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+    .btn-danger {
+      background: var(--color-danger-bg);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); border-color: var(--color-danger); }
+    .btn-sm { min-height: 34px; padding: 0 10px; font-size: 0.83rem; }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.84rem; color: var(--color-fg-muted); font-weight: 500; }
+    .field input, .field select, .field textarea {
+      background: #080c18;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      min-height: 40px;
+      width: 100%;
+    }
+    .field textarea { min-height: 76px; resize: vertical; font-family: var(--font-mono); font-size: 0.86rem; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--color-info); outline: none; }
+    .helper { font-size: 0.79rem; color: var(--color-fg-muted); }
+    .mono { font-family: var(--font-mono); }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--color-fg-muted); }
+    .stat-value { font-size: 1.4rem; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; }
+
+    .bot-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+    .bot-card {
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .bot-card:hover { border-color: var(--color-border-strong); }
+    .bot-card.disabled { opacity: 0.62; }
+    .bot-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .bot-name { font-weight: 600; font-size: 0.98rem; }
+    .bot-user { font-family: var(--font-mono); font-size: 0.84rem; color: var(--color-info); margin-top: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      background: var(--color-muted);
+      border: 1px solid var(--color-border);
+      color: var(--color-fg);
+    }
+    .chip-mode { background: var(--color-info-bg); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; }
+    .chip-warn { background: var(--color-warn-bg); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .chip-ok { background: var(--color-success-bg); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .chip-err { background: var(--color-danger-bg); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    .bot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #334155;
+      border: 1px solid var(--color-border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      transition: transform 0.15s ease;
+    }
+    .switch[aria-checked="true"] { background: var(--color-accent); border-color: var(--color-accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+    .runs-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid rgba(44, 56, 82, 0.7); white-space: nowrap; }
+    th { color: var(--color-fg-muted); font-weight: 600; font-size: 0.8rem; }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .banner.show { display: flex; }
+    .banner.warn { background: var(--color-warn-bg); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .banner.error { background: var(--color-danger-bg); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--color-fg-muted);
+      border: 1px dashed var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    details.pat-guide {
+      margin-top: 12px;
+      background: #080c18;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--color-fg-muted);
+    }
+    details.pat-guide summary { cursor: pointer; color: var(--color-fg); font-weight: 500; }
+    details.pat-guide ol { margin: 8px 0 0; padding-left: 20px; }
+    details.pat-guide li { margin: 4px 0; }
+
+    dialog {
+      background: var(--color-surface);
+      color: var(--color-fg);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-lg);
+      padding: 0;
+      width: min(560px, calc(100vw - 24px));
+      max-height: calc(100vh - 32px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    dialog::backdrop { background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .modal-head h2 { margin: 0; font-size: 1.05rem; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; max-height: 68vh; }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--color-border);
+    }
+    .check-row { display: flex; flex-wrap: wrap; gap: 18px; padding-top: 4px; }
+    .check-item { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; }
+    .check-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--color-accent); }
+
+    .toast-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 999;
+      max-width: min(380px, calc(100vw - 32px));
+    }
+    .toast {
+      background: #111827;
+      border: 1px solid var(--color-border-strong);
+      color: var(--color-fg);
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      font-size: 0.88rem;
+    }
+    .toast.ok { border-color: var(--color-accent); }
+    .toast.err { border-color: var(--color-danger); }
+
+    @media (max-width: 640px) {
+      .container { padding: 14px 12px 48px; }
+      .bot-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Emby Sign Console</h1>
+          <p>纯静态 GitHub 机器人签到面板 · 凭证仅保存在当前浏览器本地</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="btnToggleConn" type="button">连接设置</button>
+        <button class="btn" id="btnDefaults" type="button" disabled>全局参数</button>
+        <button class="btn" id="btnRefresh" type="button" disabled>刷新</button>
+        <button class="btn btn-primary" id="btnSave" type="button" disabled>保存并提交</button>
+      </div>
+    </header>
+
+    <div id="dirtyBanner" class="banner warn" role="status">
+      <span>有未提交的本地修改，点击「保存并提交」才会同步写入 GitHub 仓库的 <code class="mono">bots.json</code>。</span>
+      <button class="btn btn-sm btn-primary" id="btnBannerSave" type="button">立即保存</button>
+    </div>
+
+    <div id="errorBanner" class="banner error" role="alert">
+      <span id="errorBannerText"></span>
+      <button class="btn btn-sm" id="btnDismissError" type="button">关闭</button>
+    </div>
+
+    <section class="card" id="connCard">
+      <div class="card-header">
+        <h2 class="card-title">GitHub 仓库连接</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-danger" id="btnClearAuth" type="button">清除本地凭证</button>
+          <button class="btn btn-sm btn-primary" id="btnConnect" type="button">连接并加载配置</button>
+        </div>
+      </div>
+      <div class="grid-form">
+        <div class="field">
+          <label for="inpRepo">仓库（owner/repo）</label>
+          <input id="inpRepo" type="text" placeholder="例如 yourname/emby-auto-sign" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="inpToken">Fine-Grained PAT（仅存本地 localStorage）</label>
+          <input id="inpToken" type="password" placeholder="github_pat_..." autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="inpBranch">分支</label>
+          <input id="inpBranch" type="text" value="main" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="inpPath">配置文件路径</label>
+          <input id="inpPath" type="text" value="bots.json" autocomplete="off" />
+        </div>
+      </div>
+      <details class="pat-guide">
+        <summary>如何申请最小权限的 GitHub Token（Fine-Grained PAT）？</summary>
+        <ol>
+          <li>打开 GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</strong>。</li>
+          <li><strong>Repository access</strong> 选择 <strong>Only select repositories</strong>，只勾选你的签到私有仓库。</li>
+          <li><strong>Repository permissions</strong> 仅开启两项：<strong>Contents: Read and write</strong>（读写 <code>bots.json</code>）和 <strong>Actions: Read and write</strong>（查看与触发测试运行）。</li>
+          <li>生成的 Token 只保存在你当前浏览器的 <code>localStorage</code>，不会上传至任何第三方服务器。</li>
+        </ol>
+      </details>
+    </section>
+
+    <section id="workspace" hidden>
+      <div class="stats-bar">
+        <div class="stat"><div class="stat-label">机器人总数</div><div class="stat-value" id="statTotal">0</div></div>
+        <div class="stat"><div class="stat-label">已启用</div><div class="stat-value" id="statEnabled" style="color:var(--color-accent)">0</div></div>
+        <div class="stat"><div class="stat-label">已停用</div><div class="stat-value" id="statDisabled" style="color:var(--color-fg-muted)">0</div></div>
+        <div class="stat"><div class="stat-label">定时策略</div><div class="stat-value" style="font-size:1rem;margin-top:8px;">每天 09:23 CST</div></div>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">签到机器人清单</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="selDispatchNotify" aria-label="手动触发通知模式" class="btn btn-sm" style="padding-right:8px;">
+              <option value="default">简报：默认</option>
+              <option value="always">简报：详细明细</option>
+              <option value="never">简报：静默不发</option>
+            </select>
+            <button class="btn btn-sm" id="btnRunAll" type="button">立即运行全部</button>
+            <button class="btn btn-sm btn-primary" id="btnAddBot" type="button">+ 添加机器人</button>
+          </div>
+        </div>
+        <div id="botList" class="bot-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">最近 Actions 运行记录</h2>
+          <button class="btn btn-sm" id="btnRefreshRuns" type="button">刷新记录</button>
+        </div>
+        <div class="runs-table-wrap">
+          <table>
+            <thead>
+              <tr><th>时间 (CST)</th><th>触发方式</th><th>状态</th><th>耗时</th><th>详情</th></tr>
+            </thead>
+            <tbody id="runsBody">
+              <tr><td colspan="5" style="color:var(--color-fg-muted)">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <dialog id="botModal" aria-labelledby="botModalTitle">
+    <form id="botForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="botModalTitle">添加机器人</h2>
+        <button class="btn btn-sm" id="btnCloseBotModal" type="button" aria-label="关闭弹窗">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editIndex" value="-1" />
+        <div class="grid-form">
+          <div class="field">
+            <label for="fUsername">机器人用户名（必填，可带或不带 @）</label>
+            <input id="fUsername" type="text" required placeholder="例如 my_emby_bot" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="fName">备注名称</label>
+            <input id="fName" type="text" placeholder="例如 My Emby" autocomplete="off" />
+          </div>
+        </div>
+        <div class="grid-form">
+          <div class="field">
+            <label for="fMode">交互模式</label>
+            <select id="fMode">
+              <option value="auto">auto · 先 /start 找按钮，找不到再发指令</option>
+              <option value="command">command · 直接发送签到指令</option>
+              <option value="button">button · 仅 /start 后点击按钮</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fCmd">签到指令（cmd）</label>
+            <input id="fCmd" type="text" placeholder="例如 /sign 或 /qd 或 🎯 签到" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="fKeywords">按钮关键词（用英文/中文逗号分隔）</label>
+          <input id="fKeywords" type="text" placeholder="例如 签到, 打卡, Sign" autocomplete="off" />
+          <span class="helper">auto / button 模式会自动点击文本包含任一关键词的非外链按钮。</span>
+        </div>
+        <div class="check-row">
+          <label class="check-item"><input id="fEnabled" type="checkbox" checked /> 启用该机器人</label>
+          <label class="check-item"><input id="fAllowFail" type="checkbox" /> 失败豁免（allow_fail，不标红 CI）</label>
+        </div>
+        <details class="pat-guide">
+          <summary>高级覆盖项（留空继承全局默认）</summary>
+          <div class="grid-form" style="margin-top:10px;">
+            <div class="field">
+              <label for="fTimeout">单次回复超时（秒）</label>
+              <input id="fTimeout" type="number" min="3" max="120" step="1" placeholder="默认 15" />
+            </div>
+            <div class="field">
+              <label for="fRetries">失败重试次数</label>
+              <input id="fRetries" type="number" min="0" max="5" step="1" placeholder="默认 1" />
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btnCancelBotModal" type="button">取消</button>
+        <button class="btn btn-primary" type="submit">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="defaultsModal" aria-labelledby="defaultsModalTitle">
+    <form id="defaultsForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="defaultsModalTitle">全局默认参数（defaults）</h2>
+        <button class="btn btn-sm" id="btnCloseDefaults" type="button">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-form">
+          <div class="field">
+            <label for="dTimeout">默认超时（秒）</label>
+            <input id="dTimeout" type="number" min="3" max="120" step="1" required />
+          </div>
+          <div class="field">
+            <label for="dRetries">默认重试次数</label>
+            <input id="dRetries" type="number" min="0" max="5" step="1" required />
+          </div>
+          <div class="field">
+            <label for="dMinDelay">机器人间最小间隔（秒）</label>
+            <input id="dMinDelay" type="number" min="1" max="120" step="1" required />
+          </div>
+          <div class="field">
+            <label for="dMaxDelay">机器人间最大间隔（秒）</label>
+            <input id="dMaxDelay" type="number" min="1" max="180" step="1" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="dSuccessKw">成功关键词（逗号分隔）</label>
+          <textarea id="dSuccessKw"></textarea>
+        </div>
+        <div class="field">
+          <label for="dAlreadyKw">已签到关键词（逗号分隔）</label>
+          <textarea id="dAlreadyKw"></textarea>
+        </div>
+        <div class="field">
+          <label for="dManualKw">人机验证 / 需人工处理关键词（逗号分隔）</label>
+          <textarea id="dManualKw"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btnCancelDefaults" type="button">取消</button>
+        <button class="btn btn-primary" type="submit">应用修改</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "emby_sign_console_conn_v1";
+      const WORKFLOW_FILE = "main.yml";
+
+      const state = {
+        conn: { repo: "", token: "", branch: "main", path: "bots.json" },
+        sha: null,
+        config: null,
+        dirty: false,
+        busy: false,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg, kind = "ok") {
+        const wrap = $("toastWrap");
+        const el = document.createElement("div");
+        el.className = `toast ${kind}`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), 4200);
+      }
+
+      function showError(msg) {
+        $("errorBannerText").textContent = msg;
+        $("errorBanner").classList.add("show");
+      }
+
+      function hideError() {
+        $("errorBanner").classList.remove("show");
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+      }
+
+      function base64ToUtf8(b64) {
+        const clean = (b64 || "").replace(/\s+/g, "");
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      function parseKeywords(raw) {
+        return raw.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
+      }
+
+      function encodePath(p) {
+        return p.split("/").map(encodeURIComponent).join("/");
+      }
+
+      function parseRepo() {
+        const raw = state.conn.repo.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+        const parts = raw.split("/");
+        if (parts.length !== 2 || !parts[0] || !parts[1]) {
+          throw new Error("仓库格式需为 owner/repo（例如 yourname/emby-auto-sign）");
+        }
+        return { owner: parts[0], repo: parts[1] };
+      }
+
+      async function ghFetch(apiPath, options = {}) {
+        const token = state.conn.token.trim();
+        if (!token) throw new Error("请先填入 GitHub Fine-Grained PAT");
+        const headers = {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+        };
+        const resp = await fetch(`https://api.github.com${apiPath}`, { ...options, headers });
+        if (resp.status === 204) return null;
+        const text = await resp.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) {}
+        if (!resp.ok) {
+          const detail = (data && data.message) || text || resp.statusText;
+          const err = new Error(`GitHub API ${resp.status}: ${detail}`);
+          err.status = resp.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function loadSavedConn() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) Object.assign(state.conn, JSON.parse(raw));
+        } catch (_) {}
+        const urlRepo = new URLSearchParams(location.search).get("repo");
+        if (urlRepo && !state.conn.repo) state.conn.repo = urlRepo.trim();
+        $("inpRepo").value = state.conn.repo || "";
+        $("inpToken").value = state.conn.token || "";
+        $("inpBranch").value = state.conn.branch || "main";
+        $("inpPath").value = state.conn.path || "bots.json";
+      }
+
+      function persistConnFromInputs() {
+        state.conn = {
+          repo: $("inpRepo").value.trim(),
+          token: $("inpToken").value.trim(),
+          branch: $("inpBranch").value.trim() || "main",
+          path: $("inpPath").value.trim() || "bots.json",
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.conn));
+      }
+
+      function setDirty(flag) {
+        state.dirty = flag;
+        $("dirtyBanner").classList.toggle("show", flag);
+        $("btnSave").disabled = !state.config || state.busy || !flag;
+      }
+
+      function setBusy(flag) {
+        state.busy = flag;
+        $("btnConnect").disabled = flag;
+        $("btnRefresh").disabled = flag || !state.config;
+        $("btnDefaults").disabled = flag || !state.config;
+        $("btnSave").disabled = flag || !state.config || !state.dirty;
+        $("btnRunAll").disabled = flag || !state.config;
+      }
+
+      function formatCst(iso) {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return new Intl.DateTimeFormat("zh-CN", {
+          timeZone: "Asia/Shanghai",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(d);
+      }
+
+      function formatDuration(startIso, endIso) {
+        if (!startIso || !endIso) return "-";
+        const sec = Math.max(0, Math.round((new Date(endIso) - new Date(startIso)) / 1000));
+        if (sec < 60) return `${sec}s`;
+        return `${Math.floor(sec / 60)}m ${sec % 60}s`;
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderBots() {
+        const bots = (state.config && state.config.bots) || [];
+        const enabledCount = bots.filter((b) => b.enabled !== false).length;
+        $("statTotal").textContent = String(bots.length);
+        $("statEnabled").textContent = String(enabledCount);
+        $("statDisabled").textContent = String(bots.length - enabledCount);
+
+        const list = $("botList");
+        if (!bots.length) {
+          list.innerHTML = `<div class="empty-state">还没有配置任何机器人，点击右上角「+ 添加机器人」开始吧。</div>`;
+          return;
+        }
+
+        list.innerHTML = bots.map((bot, idx) => {
+          const enabled = bot.enabled !== false;
+          const mode = bot.mode || (state.config.defaults && state.config.defaults.mode) || "auto";
+          const kw = Array.isArray(bot.keywords) ? bot.keywords : [];
+          return `
+            <article class="bot-card ${enabled ? "" : "disabled"}" data-idx="${idx}">
+              <div class="bot-head">
+                <div>
+                  <div class="bot-name">${escapeHtml(bot.name || bot.username)}</div>
+                  <div class="bot-user">@${escapeHtml(bot.username)}</div>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  aria-checked="${enabled ? "true" : "false"}"
+                  aria-label="切换 ${escapeHtml(bot.username)} 启用状态"
+                  data-action="toggle"
+                  data-idx="${idx}"
+                ></button>
+              </div>
+              <div class="chips">
+                <span class="chip chip-mode">mode: ${escapeHtml(mode)}</span>
+                ${bot.cmd ? `<span class="chip">cmd: ${escapeHtml(bot.cmd)}</span>` : ""}
+                ${bot.allow_fail ? `<span class="chip chip-warn">allow_fail</span>` : ""}
+                ${bot.timeout_sec ? `<span class="chip">${escapeHtml(bot.timeout_sec)}s 超时</span>` : ""}
+                ${kw.map((k) => `<span class="chip">按钮: ${escapeHtml(k)}</span>`).join("")}
+              </div>
+              <div class="bot-actions">
+                <button type="button" class="btn btn-sm" data-action="test" data-idx="${idx}">单测运行</button>
+                <button type="button" class="btn btn-sm" data-action="edit" data-idx="${idx}">编辑</button>
+                <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-idx="${idx}">删除</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      async function loadConfigFromGitHub() {
+        hideError();
+        persistConnFromInputs();
+        setBusy(true);
+        try {
+          const { owner, repo } = parseRepo();
+          const path = encodePath(state.conn.path);
+          const ref = encodeURIComponent(state.conn.branch);
+          const res = await ghFetch(`/repos/${owner}/${repo}/contents/${path}?ref=${ref}`);
+          const text = base64ToUtf8(res.content);
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.bots)) {
+            throw new Error("bots.json 结构无效：缺少 bots 数组");
+          }
+          state.sha = res.sha;
+          state.config = parsed;
+          setDirty(false);
+          $("workspace").hidden = false;
+          $("connCard").hidden = true;
+          renderBots();
+          toast(`已加载 ${parsed.bots.length} 个机器人配置`);
+          await loadRecentRuns();
+        } catch (err) {
+          showError(err.message || String(err));
+          toast("加载配置失败", "err");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function saveConfigToGitHub() {
+        if (!state.config) return;
+        hideError();
+        setBusy(true);
+        try {
+          const { owner, repo } = parseRepo();
+          const path = encodePath(state.conn.path);
+          const content = JSON.stringify(state.config, null, 2) + "\n";
+          const res = await ghFetch(`/repos/${owner}/${repo}/contents/${path}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              message: "chore: update bots.json via web console",
+              content: utf8ToBase64(content),
+              sha: state.sha,
+              branch: state.conn.branch,
+            }),
+          });
+          state.sha = res.content.sha;
+          setDirty(false);
+          toast("已成功保存并提交到 GitHub！");
+        } catch (err) {
+          if (err.status === 409) {
+            showError("检测到远端 bots.json 已被其他提交更新（SHA 冲突），请点击「刷新」同步后再修改。");
+          } else {
+            showError(err.message || String(err));
+          }
+          toast("保存失败", "err");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function triggerWorkflow(botUsername = "") {
+        hideError();
+        if (state.dirty) {
+          const ok = confirm("当前有未提交的本地修改，是否仍按 GitHub 上现有配置立即触发运行？（建议先点击「保存并提交」）");
+          if (!ok) return;
+        }
+        setBusy(true);
+        try {
+          const { owner, repo } = parseRepo();
+          const notify = $("selDispatchNotify").value || "default";
+          await ghFetch(`/repos/${owner}/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+            method: "POST",
+            body: JSON.stringify({
+              ref: state.conn.branch,
+              inputs: { bot: botUsername, notify },
+            }),
+          });
+          toast(botUsername ? `已触发单测 @${botUsername}，稍后自动刷新记录` : "已触发全量运行，稍后自动刷新记录");
+          setTimeout(() => loadRecentRuns(), 3500);
+        } catch (err) {
+          showError(err.message || String(err));
+          toast("触发运行失败（请检查 Token 是否勾选 Actions: Read and write）", "err");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function loadRecentRuns() {
+        if (!state.conn.repo || !state.conn.token) return;
+        const tbody = $("runsBody");
+        try {
+          const { owner, repo } = parseRepo();
+          const data = await ghFetch(`/repos/${owner}/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=8`);
+          const runs = (data && data.workflow_runs) || [];
+          if (!runs.length) {
+            tbody.innerHTML = `<tr><td colspan="5" style="color:var(--color-fg-muted)">暂无运行记录</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = runs.map((r) => {
+            const stateKey = r.status === "completed" ? (r.conclusion || "completed") : r.status;
+            const badgeClass = stateKey === "success" ? "chip-ok" : (stateKey === "failure" ? "chip-err" : "chip-warn");
+            const labelMap = {
+              success: "成功",
+              failure: "失败",
+              in_progress: "运行中",
+              queued: "排队中",
+              cancelled: "已取消",
+            };
+            const label = labelMap[stateKey] || stateKey;
+            const dur = r.status === "completed" ? formatDuration(r.run_started_at || r.created_at, r.updated_at) : "进行中";
+            return `
+              <tr>
+                <td class="mono">${escapeHtml(formatCst(r.created_at))}</td>
+                <td class="mono">${escapeHtml(r.event)}</td>
+                <td><span class="chip ${badgeClass}">${escapeHtml(label)}</span></td>
+                <td class="mono">${escapeHtml(dur)}</td>
+                <td><a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">查看日志 ↗</a></td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:#fca5a5">无法读取运行记录：${escapeHtml(err.message)}</td></tr>`;
+        }
+      }
+
+      function openBotModal(index = -1) {
+        $("editIndex").value = String(index);
+        if (index >= 0) {
+          const bot = state.config.bots[index];
+          $("botModalTitle").textContent = `编辑 @${bot.username}`;
+          $("fUsername").value = bot.username || "";
+          $("fName").value = bot.name || "";
+          $("fMode").value = bot.mode || "auto";
+          $("fCmd").value = bot.cmd || "";
+          $("fKeywords").value = (bot.keywords || []).join(", ");
+          $("fEnabled").checked = bot.enabled !== false;
+          $("fAllowFail").checked = Boolean(bot.allow_fail);
+          $("fTimeout").value = bot.timeout_sec ?? "";
+          $("fRetries").value = bot.retries ?? "";
+        } else {
+          $("botModalTitle").textContent = "添加机器人";
+          $("botForm").reset();
+          $("fMode").value = "auto";
+          $("fCmd").value = "/sign";
+          $("fKeywords").value = "签到, 打卡, Sign";
+          $("fEnabled").checked = true;
+          $("fAllowFail").checked = false;
+        }
+        $("botModal").showModal();
+        $("fUsername").focus();
+      }
+
+      function openDefaultsModal() {
+        const d = state.config.defaults || {};
+        $("dTimeout").value = d.timeout_sec ?? 15;
+        $("dRetries").value = d.retries ?? 1;
+        $("dMinDelay").value = d.min_delay_sec ?? 10;
+        $("dMaxDelay").value = d.max_delay_sec ?? 25;
+        $("dSuccessKw").value = (d.success_keywords || []).join(", ");
+        $("dAlreadyKw").value = (d.already_keywords || []).join(", ");
+        $("dManualKw").value = (d.manual_keywords || []).join(", ");
+        $("defaultsModal").showModal();
+      }
+
+      $("btnConnect").addEventListener("click", loadConfigFromGitHub);
+      $("btnRefresh").addEventListener("click", () => {
+        if (state.dirty && !confirm("刷新会丢弃尚未提交的本地改动，确定继续吗？")) return;
+        loadConfigFromGitHub();
+      });
+      $("btnSave").addEventListener("click", saveConfigToGitHub);
+      $("btnBannerSave").addEventListener("click", saveConfigToGitHub);
+      $("btnRunAll").addEventListener("click", () => triggerWorkflow(""));
+      $("btnRefreshRuns").addEventListener("click", loadRecentRuns);
+      $("btnAddBot").addEventListener("click", () => openBotModal(-1));
+      $("btnDefaults").addEventListener("click", openDefaultsModal);
+      $("btnToggleConn").addEventListener("click", () => {
+        $("connCard").hidden = !$("connCard").hidden;
+      });
+      $("btnDismissError").addEventListener("click", hideError);
+
+      $("btnClearAuth").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state.conn.token = "";
+        $("inpToken").value = "";
+        toast("已清除浏览器本地保存的 Token");
+      });
+
+      $("btnCloseBotModal").addEventListener("click", () => $("botModal").close());
+      $("btnCancelBotModal").addEventListener("click", () => $("botModal").close());
+      $("btnCloseDefaults").addEventListener("click", () => $("defaultsModal").close());
+      $("btnCancelDefaults").addEventListener("click", () => $("defaultsModal").close());
+
+      $("botList").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-action]");
+        if (!btn || !state.config) return;
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+        const bot = state.config.bots[idx];
+        if (!bot) return;
+
+        if (action === "toggle") {
+          bot.enabled = bot.enabled === false;
+          setDirty(true);
+          renderBots();
+        } else if (action === "edit") {
+          openBotModal(idx);
+        } else if (action === "test") {
+          triggerWorkflow(bot.username);
+        } else if (action === "delete") {
+          if (!confirm(`确定从清单中删除 @${bot.username} 吗？（需保存提交后才会同步到 GitHub）`)) return;
+          state.config.bots.splice(idx, 1);
+          setDirty(true);
+          renderBots();
+        }
+      });
+
+      $("botForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const idx = Number($("editIndex").value);
+        const username = $("fUsername").value.trim().replace(/^@+/, "");
+        if (!username) {
+          toast("用户名不能为空", "err");
+          return;
+        }
+        const duplicate = state.config.bots.findIndex(
+          (b, i) => i !== idx && b.username.toLowerCase() === username.toLowerCase()
+        );
+        if (duplicate >= 0) {
+          toast(`@${username} 已存在，请勿重复添加`, "err");
+          return;
+        }
+        const entry = {
+          username,
+          name: $("fName").value.trim() || username,
+          enabled: $("fEnabled").checked,
+          mode: $("fMode").value,
+          cmd: $("fCmd").value.trim(),
+          keywords: parseKeywords($("fKeywords").value),
+          allow_fail: $("fAllowFail").checked,
+        };
+        const timeoutRaw = $("fTimeout").value.trim();
+        const retriesRaw = $("fRetries").value.trim();
+        if (timeoutRaw !== "") entry.timeout_sec = Number(timeoutRaw);
+        if (retriesRaw !== "") entry.retries = Number(retriesRaw);
+
+        if (idx >= 0) {
+          state.config.bots[idx] = { ...state.config.bots[idx], ...entry };
+          if (timeoutRaw === "") delete state.config.bots[idx].timeout_sec;
+          if (retriesRaw === "") delete state.config.bots[idx].retries;
+        } else {
+          state.config.bots.push(entry);
+        }
+        $("botModal").close();
+        setDirty(true);
+        renderBots();
+      });
+
+      $("defaultsForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const minDelay = Number($("dMinDelay").value);
+        const maxDelay = Number($("dMaxDelay").value);
+        if (minDelay > maxDelay) {
+          toast("最小间隔不能大于最大间隔", "err");
+          return;
+        }
+        state.config.defaults = {
+          ...(state.config.defaults || {}),
+          timeout_sec: Number($("dTimeout").value),
+          retries: Number($("dRetries").value),
+          min_delay_sec: minDelay,
+          max_delay_sec: maxDelay,
+          success_keywords: parseKeywords($("dSuccessKw").value),
+          already_keywords: parseKeywords($("dAlreadyKw").value),
+          manual_keywords: parseKeywords($("dManualKw").value),
+        };
+        $("defaultsModal").close();
+        setDirty(true);
+        toast("全局默认参数已更新（记得点击「保存并提交」）");
+      });
+
+      window.addEventListener("beforeunload", (ev) => {
+        if (state.dirty) {
+          ev.preventDefault();
+          ev.returnValue = "";
+        }
+      });
+
+      loadSavedConn();
+      if (state.conn.repo && state.conn.token) {
+        loadConfigFromGitHub();
+      }
+    })();
+  </script>
+</body>
+</html>
